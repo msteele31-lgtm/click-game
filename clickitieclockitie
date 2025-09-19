@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Intense Tech Boxing</title>
+<style>
+  body {
+    background: #121212;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+    user-select: none;
+  }
+  h1 {
+    margin-bottom: 0.2em;
+    font-size: 2.8em;
+    letter-spacing: 2px;
+    color: #ff3c3c;
+    text-shadow: 0 0 10px #ff3c3c;
+  }
+  #techName {
+    font-size: 2.4em;
+    margin: 0.2em 0;
+    color: #ffa500;
+    text-shadow: 0 0 8px #ffa500;
+  }
+  #techImage {
+    width: 180px;
+    height: 180px;
+    margin: 1em auto;
+    user-select: none;
+    transition: transform 0.1s ease;
+    cursor: pointer;
+  }
+  #healthBar {
+    width: 300px;
+    height: 25px;
+    background: #555;
+    border-radius: 12px;
+    margin: 1em auto;
+    overflow: hidden;
+    box-shadow: 0 0 5px #ffa500 inset;
+  }
+  #health {
+    height: 100%;
+    background: linear-gradient(90deg, #ff3c3c, #ff8c00);
+    width: 100%;
+    transition: width 0.1s linear;
+  }
+  #clicksLeft {
+    font-size: 1.5em;
+    margin: 0.5em 0;
+  }
+  #timer {
+    font-size: 2em;
+    margin: 1em 0;
+    color: #00ff00;
+    text-shadow: 0 0 10px #00ff00;
+  }
+  #scoreBoard {
+    margin-top: 2em;
+    font-size: 1.3em;
+    color: #aaa;
+  }
+  #message {
+    font-size: 1.6em;
+    margin-top: 1em;
+    color: #ff3c3c;
+    height: 2em;
+  }
+  button {
+    margin-top: 2em;
+    padding: 0.8em 1.6em;
+    font-size: 1.2em;
+    background: #ff3c3c;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 0 10px #ff3c3c;
+    transition: background 0.3s ease;
+  }
+  button:hover {
+    background: #ff6f6f;
+  }
+</style>
+</head>
+<body>
+
+<h1>INTENSE TECH BOXING</h1>
+<div id="techName">Loading...</div>
+<img id="techImage" src="" alt="Tech Image" draggable="false" />
+<div id="healthBar"><div id="health"></div></div>
+<div id="clicksLeft">Clicks left: 0</div>
+<div id="timer">Time: 30</div>
+<div id="message"></div>
+
+<div id="scoreBoard">
+  <div>Current Record: <span id="currentRecord">0</span> clicks/sec</div>
+  <div>Total Techs Destroyed: <span id="techsDestroyed">0</span></div>
+</div>
+
+<button id="startBtn">Start Game</button>
+
+<script>
+  // List of tech with clicks needed to destroy and images (you can add your own)
+  const techList = [
+    { name: "Smartphone", clicksNeeded: 20, img: "https://img.icons8.com/ios-filled/100/ff3c3c/smartphone.png" },
+    { name: "Laptop", clicksNeeded: 40, img: "https://img.icons8.com/ios-filled/100/ff3c3c/laptop.png" },
+    { name: "Desktop PC", clicksNeeded: 70, img: "https://img.icons8.com/ios-filled/100/ff3c3c/desktop-pc.png" },
+    { name: "Server Rack", clicksNeeded: 120, img: "https://img.icons8.com/ios-filled/100/ff3c3c/server.png" },
+    { name: "Supercomputer", clicksNeeded: 200, img: "https://img.icons8.com/ios-filled/100/ff3c3c/mainframe.png" }
+  ];
+
+  const techNameEl = document.getElementById("techName");
+  const techImageEl = document.getElementById("techImage");
+  const healthEl = document.getElementById("health");
+  const clicksLeftEl = document.getElementById("clicksLeft");
+  const timerEl = document.getElementById("timer");
+  const messageEl = document.getElementById("message");
+  const currentRecordEl = document.getElementById("currentRecord");
+  const techsDestroyedEl = document.getElementById("techsDestroyed");
+  const startBtn = document.getElementById("startBtn");
+
+  let currentTechIndex = 0;
+  let clicksLeft = 0;
+  let gameTime = 30; // seconds
+  let timerInterval = null;
+  let gameRunning = false;
+
+  let clicksCount = 0;
+  let startTime = 0;
+  let records = {};
+  let techsDestroyed = 0;
+
+  function updateHealthBar() {
+    const tech = techList[currentTechIndex];
+    const percent = (clicksLeft / tech.clicksNeeded) * 100;
+    healthEl.style.width = percent + "%";
+  }
+
+  function loadTech(index) {
+    const tech = techList[index];
+    clicksLeft = tech.clicksNeeded;
+    techNameEl.textContent = tech.name;
+    techImageEl.src = tech.img;
+    clicksLeftEl.textContent = `Clicks left: ${clicksLeft}`;
+    updateHealthBar();
+    messageEl.textContent = "";
+    currentRecordEl.textContent = records[tech.name] ? records[tech.name].toFixed(2) : "0";
+  }
+
+  function startGame() {
+    if (gameRunning) return;
+
+    gameRunning = true;
+    startBtn.disabled = true;
+    currentTechIndex = 0;
+    clicksCount = 0;
+    techsDestroyed = 0;
+    techsDestroyedEl.textContent = techsDestroyed;
+    loadTech(currentTechIndex);
+
+    gameTime = 30;
+    timerEl.textContent = `Time: ${gameTime}`;
+    startTime = Date.now();
+
+    timerInterval = setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      const timeLeft = Math.max(0, (gameTime - elapsed).toFixed(2));
+      timerEl.textContent = `Time: ${timeLeft}`;
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 50);
+  }
+
+  function endGame() {
+    gameRunning = false;
+    clearInterval(timerInterval);
+    messageEl.textContent = `Game Over! You destroyed ${techsDestroyed} tech(s).`;
+    startBtn.disabled = false;
+  }
+
+  techImageEl.addEventListener("click", () => {
+    if (!gameRunning) return;
+
+    clicksLeft--;
+    clicksCount++;
+    clicksLeftEl.textContent = `Clicks left: ${clicksLeft}`;
+    updateHealthBar();
+
+    // Small shake effect on click
+    techImageEl.style.transform = "translate(5px, 5px) rotate(5deg)";
+    setTimeout(() => {
+      techImageEl.style.transform = "translate(0, 0) rotate(0)";
+    }, 100);
+
+    if (clicksLeft <= 0) {
+      // Calculate clicks per second for this tech
+      const timeSpent = (Date.now() - startTime) / 1000;
+      const cps = clicksCount / timeSpent;
+
+      // Update record if better
+      const techName = techList[currentTechIndex].name;
+      if (!records[techName] || cps > records[techName]) {
+        records[techName] = cps;
+        messageEl.textContent = `New record for ${techName}: ${cps.toFixed(2)} clicks/sec! 🔥`;
+      } else {
+        messageEl.textContent = `Destroyed ${techName}! Your speed: ${cps.toFixed(2)} clicks/sec.`;
+      }
+
+      techsDestroyed++;
+      techsDestroyedEl.textContent = techsDestroyed;
+
+      // Next tech
+      currentTechIndex++;
+      if (currentTechIndex >= techList.length) {
+        endGame();
+      } else {
+        clicksCount = 0;
+        startTime = Date.now();
+        loadTech(currentTechIndex);
+      }
+    }
+  });
+
+  startBtn.addEventListener("click", startGame);
+
+  // Initial load
+  techNameEl.textContent = "Press START to begin!";
+  techImageEl.src = "https://img.icons8.com/ios-filled/100/888888/power-off-button.png";
+  clicksLeftEl.textContent = "";
+  timerEl.textContent = "";
+</script>
+
+</body>
+</html>
